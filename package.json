@@ -1,0 +1,29 @@
+{
+  "name": "render-image-web-worker",
+  "version": "1.0.0",
+  "description": "Render image with web worker for multi thread.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon --ignore public/ server/server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Guyrasu/render-image-web-worker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Guyrasu/render-image-web-worker/issues"
+  },
+  "homepage": "https://github.com/Guyrasu/render-image-web-worker#readme",
+  "devDependencies": {
+    "nodemon": "^3.1.11"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  }
+}
