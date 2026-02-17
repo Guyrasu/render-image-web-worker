@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import { create } from 'node:domain';
 
 const PORT = 3000;
 const app = express();
@@ -30,7 +31,12 @@ class AssetFortress {
         }
     }
 
-    getTicket(alias) {
+
+
+
+
+
+    getToken(alias) {
         const hash = Object.keys(this.#hashToAlias).find(h => this.#hashToAlias[h] === alias);
         if (!hash) return null;
         const token = randomBytes(16).toString('hex');
@@ -38,6 +44,48 @@ class AssetFortress {
         setTimeout(() => this.#validTokens.delete(token), 15000);
         return { token, hash };
     }
+
+
+
+
+
+
+    getTileSetToken() {
+        const tiles = [
+            "tile1.jpg",
+            "tile2.jpg",
+            "tile3.jpg",
+            "tile4.jpg",
+            "tile5.jpg",
+            "tile6.jpg",
+            "tile7.jpg",
+            "tile8.jpg",
+            "tile9.jpg"
+        ]
+        const tokenData = []
+
+        for (const fileName of tiles) {
+            const hash = createHash('md5')
+                .update(fileName)
+                .digest('hex')
+                .slice(0,12)
+                .toUpperCase()
+            const token = randomBytes(16).toString('hex')
+
+            // Register each file for this session
+            this.#validTokens.set(token, hash)
+            this.#hashToAlias[hash] = fileName // Temporary mapping
+            this.#registry[fileName] = { file: fileName, mime: "image/jpeg" }
+            
+            tokenData.push( {hash, token} )
+        }
+
+        return tokenData
+    }
+
+
+
+
 
     handleRequest(req, res) {
         const { hash } = req.params;
@@ -64,15 +112,16 @@ class AssetFortress {
 
 const fortress = new AssetFortress();
 
+// Socket Listener
+
 // Secure Route
 app.get('/cdn/:hash', (req, res) => fortress.handleRequest(req, res));
 
 io.on('connection', (socket) => {
     console.log(`User connected: ${socket.id}`);
     
-    socket.on('request-ticket', (alias, callback) => {
-        const ticket = fortress.getTicket(alias);
-        callback(ticket);
+    socket.on('request-tileset', (callback) => {
+        callback(fortress.getTileSetToken())
     });
 });
 

@@ -10,8 +10,34 @@ class GameEngine {
 
 
     constructor() {
-        this.#setupWorkerListener();
+        this.#worker.onmessage = ( {data} ) => {
+            // The final 3x3 merged image
+            this.#ctx.drawImage( data.mergedBitmap, 0, 0 )
+            console.log('Tileset merged and rendered')
+        }
     }
+
+
+
+    async loadMap() {
+        this.#socket.emit( 'request-tileset', async (tokens) => {
+            // Fetch all 9 tiles simutaneously
+            const fetchPromises = tokens.map(async (t) => {
+                const res = await fetch( `/cdn/${t.hash}?t=${t.token}` )
+                const blob = await res.blob()
+                return createImageBitmap(blob)
+            })
+
+            const bitmaps = await Promise.all(fetchPromises)
+            console.log(bitmaps)
+            // Send all 9 bitmaps to the worker at once
+            // Note: We include all bitmaps in the transfer list (2nd argument)
+            this.#worker.postMessage( {bitmaps}, bitmaps )
+        } )
+
+
+    }
+
 
 
 
@@ -30,6 +56,8 @@ class GameEngine {
     loadAsset(alias) {
         // Step 1: Request permission ticket via Socket
         this.#socket.emit('request-ticket', alias, async (ticket) => {
+            console.log(token)
+            console.log(ticket)
             if (!ticket) return console.error("Access Denied");
 
             const { hash, token } = ticket;
@@ -49,4 +77,4 @@ class GameEngine {
 
 const engine = new GameEngine();
 // Trigger load
-engine.loadAsset("PLAYER_HERO");
+engine.loadMap();
